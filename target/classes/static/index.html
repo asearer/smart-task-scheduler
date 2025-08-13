@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Smart Task Scheduler</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family:
+                    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                    Oxygen, Ubuntu, Cantarell, sans-serif;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                min-height: 100vh;
+                color: #333;
+            }
+
+            .container {
+                max-width: 1200px;
+                margin: 0 auto;
+                padding: 20px;
+            }
+
+            .header {
+                text-align: center;
+                color: white;
+                margin-bottom: 30px;
+            }
+
+            .header h1 {
+                font-size: 2.5rem;
+                margin-bottom: 10px;
+            }
+
+            .header p {
+                font-size: 1.1rem;
+                opacity: 0.9;
+            }
+
+            .dashboard {
+                display: grid;
+                grid-template-columns: 1fr 2fr;
+                gap: 30px;
+                margin-bottom: 30px;
+            }
+
+            .card {
+                background: white;
+                border-radius: 12px;
+                padding: 24px;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+            }
+
+            .card h2 {
+                margin-bottom: 20px;
+                color: #2d3748;
+                font-size: 1.5rem;
+            }
+
+            .stats {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+                gap: 15px;
+                margin-bottom: 20px;
+            }
+
+            .stat-item {
+                text-align: center;
+                padding: 15px;
+                background: #f7fafc;
+                border-radius: 8px;
+                border-left: 4px solid #667eea;
+            }
+
+            .stat-number {
+                font-size: 2rem;
+                font-weight: bold;
+                color: #2d3748;
+            }
+
+            .stat-label {
+                font-size: 0.9rem;
+                color: #718096;
+                margin-top: 4px;
+            }
+
+            .form-group {
+                margin-bottom: 20px;
+            }
+
+            .form-group label {
+                display: block;
+                margin-bottom: 8px;
+                font-weight: 600;
+                color: #2d3748;
+            }
+
+            .form-control {
+                width: 100%;
+                padding: 12px;
+                border: 2px solid #e2e8f0;
+                border-radius: 6px;
+                font-size: 16px;
+                transition: border-color 0.3s ease;
+            }
+
+            .form-control:focus {
+                outline: none;
+                border-color: #667eea;
+            }
+
+            select.form-control {
+                cursor: pointer;
+            }
+
+            textarea.form-control {
+                resize: vertical;
+                min-height: 80px;
+            }
+
+            .btn {
+                padding: 12px 24px;
+                border: none;
+                border-radius: 6px;
+                font-size: 16px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .btn-primary {
+                background: #667eea;
+                color: white;
+            }
+
+            .btn-primary:hover {
+                background: #5a6fd8;
+                transform: translateY(-1px);
+            }
+
+            .btn-success {
+                background: #48bb78;
+                color: white;
+            }
+
+            .btn-success:hover {
+                background: #38a169;
+            }
+
+            .btn-danger {
+                background: #f56565;
+                color: white;
+            }
+
+            .btn-danger:hover {
+                background: #e53e3e;
+            }
+
+            .btn-sm {
+                padding: 6px 12px;
+                font-size: 14px;
+            }
+
+            .task-list {
+                max-height: 600px;
+                overflow-y: auto;
+            }
+
+            .task-item {
+                background: #f8f9fa;
+                border: 1px solid #e9ecef;
+                border-radius: 8px;
+                padding: 16px;
+                margin-bottom: 12px;
+                transition: all 0.3s ease;
+            }
+
+            .task-item:hover {
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            }
+
+            .task-item.completed {
+                opacity: 0.7;
+                background: #e6fffa;
+                border-color: #38a169;
+            }
+
+            .task-item.overdue {
+                border-left: 4px solid #f56565;
+                background: #fed7d7;
+            }
+
+            .task-header {
+                display: flex;
+                justify-content: between;
+                align-items: flex-start;
+                margin-bottom: 12px;
+            }
+
+            .task-title {
+                font-size: 1.1rem;
+                font-weight: 600;
+                color: #2d3748;
+                margin-bottom: 4px;
+                flex: 1;
+            }
+
+            .task-title.completed {
+                text-decoration: line-through;
+                color: #718096;
+            }
+
+            .task-meta {
+                display: flex;
+                gap: 15px;
+                font-size: 0.9rem;
+                color: #718096;
+                margin-bottom: 8px;
+            }
+
+            .priority-badge {
+                padding: 4px 8px;
+                border-radius: 12px;
+                font-size: 0.8rem;
+                font-weight: 600;
+                text-transform: uppercase;
+            }
+
+            .priority-1 {
+                background: #fed7d7;
+                color: #c53030;
+            }
+            .priority-2 {
+                background: #fbd38d;
+                color: #c05621;
+            }
+            .priority-3 {
+                background: #bee3f8;
+                color: #2c5282;
+            }
+            .priority-4 {
+                background: #c6f6d5;
+                color: #2f855a;
+            }
+            .priority-5 {
+                background: #e2e8f0;
+                color: #4a5568;
+            }
+
+            .task-description {
+                color: #4a5568;
+                margin-bottom: 12px;
+            }
+
+            .task-actions {
+                display: flex;
+                gap: 8px;
+            }
+
+            .filters {
+                display: flex;
+                gap: 10px;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+            }
+
+            .filter-btn {
+                padding: 8px 16px;
+                border: 2px solid #e2e8f0;
+                background: white;
+                border-radius: 20px;
+                cursor: pointer;
+                font-size: 14px;
+                transition: all 0.3s ease;
+            }
+
+            .filter-btn.active {
+                background: #667eea;
+                color: white;
+                border-color: #667eea;
+            }
+
+            .admin-panel {
+                margin-top: 30px;
+                background: white;
+                border-radius: 12px;
+                padding: 24px;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            }
+
+            .admin-controls {
+                display: flex;
+                gap: 15px;
+                flex-wrap: wrap;
+            }
+
+            .loading {
+                text-align: center;
+                color: #718096;
+                padding: 40px;
+            }
+
+            .error {
+                background: #fed7d7;
+                border: 1px solid #f56565;
+                color: #c53030;
+                padding: 12px;
+                border-radius: 6px;
+                margin-bottom: 20px;
+            }
+
+            .success {
+                background: #c6f6d5;
+                border: 1px solid #48bb78;
+                color: #2f855a;
+                padding: 12px;
+                border-radius: 6px;
+                margin-bottom: 20px;
+            }
+
+            @media (max-width: 768px) {
+                .dashboard {
+                    grid-template-columns: 1fr;
+                }
+
+                .stats {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+
+                .admin-controls {
+                    flex-direction: column;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>🎯 Smart Task Scheduler</h1>
+                <p>Intelligent task management with automatic prioritization</p>
+            </div>
+
+            <div id="error-message" class="error" style="display: none"></div>
+            <div
+                id="success-message"
+                class="success"
+                style="display: none"
+            ></div>
+
+            <div class="dashboard">
+                <!-- Statistics Panel -->
+                <div class="card">
+                    <h2>📊 Dashboard</h2>
+                    <div class="stats" id="stats">
+                        <div class="stat-item">
+                            <div class="stat-number" id="total-tasks">-</div>
+                            <div class="stat-label">Total Tasks</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="completed-tasks">
+                                -
+                            </div>
+                            <div class="stat-label">Completed</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="pending-tasks">-</div>
+                            <div class="stat-label">Pending</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="overdue-tasks">-</div>
+                            <div class="stat-label">Overdue</div>
+                        </div>
+                    </div>
+
+                    <h3>➕ Add New Task</h3>
+                    <form id="task-form">
+                        <div class="form-group">
+                            <label for="title">Title *</label>
+                            <input
+                                type="text"
+                                id="title"
+                                class="form-control"
+                                required
+                                maxlength="255"
+                            />
+                        </div>
+                        <div class="form-group">
+                            <label for="description">Description</label>
+                            <textarea
+                                id="description"
+                                class="form-control"
+                                maxlength="2000"
+                            ></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="dueAt">Due Date</label>
+                            <input
+                                type="datetime-local"
+                                id="dueAt"
+                                class="form-control"
+                            />
+                        </div>
+                        <div class="form-group">
+                            <label for="priority">Priority</label>
+                            <select id="priority" class="form-control">
+                                <option value="1">1 - High</option>
+                                <option value="2">2 - Medium-High</option>
+                                <option value="3" selected>3 - Medium</option>
+                                <option value="4">4 - Medium-Low</option>
+                                <option value="5">5 - Low</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            Create Task
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Task List Panel -->
+                <div class="card">
+                    <h2>📋 Tasks</h2>
+
+                    <div class="filters">
+                        <button class="filter-btn active" data-filter="all">
+                            All
+                        </button>
+                        <button class="filter-btn" data-filter="pending">
+                            Pending
+                        </button>
+                        <button class="filter-btn" data-filter="completed">
+                            Completed
+                        </button>
+                        <button class="filter-btn" data-filter="overdue">
+                            Overdue
+                        </button>
+                        <button class="filter-btn" data-filter="high">
+                            High Priority
+                        </button>
+                    </div>
+
+                    <div id="task-list" class="task-list">
+                        <div class="loading">Loading tasks...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Panel -->
+            <div class="admin-panel">
+                <h2>⚙️ Admin Controls</h2>
+                <div class="admin-controls">
+                    <button id="refresh-btn" class="btn btn-primary">
+                        Refresh Data
+                    </button>
+                    <button id="reprioritize-btn" class="btn btn-success">
+                        Trigger Reprioritization
+                    </button>
+                    <button id="toggle-scheduler-btn" class="btn btn-primary">
+                        Toggle Auto-Scheduler
+                    </button>
+                    <a
+                        href="/swagger-ui.html"
+                        target="_blank"
+                        class="btn btn-primary"
+                        >API Documentation</a
+                    >
+                    <a
+                        href="/h2-console"
+                        target="_blank"
+                        class="btn btn-primary"
+                        >Database Console</a
+                    >
+                </div>
+            </div>
+        </div>
+
+        <script>
+            class TaskSchedulerApp {
+                constructor() {
+                    this.currentFilter = "all";
+                    this.tasks = [];
+                    this.stats = {};
+                    this.schedulerEnabled = true;
+                    this.init();
+                }
+
+                init() {
+                    this.bindEvents();
+                    this.loadInitialData();
+                    // Refresh data every 30 seconds
+                    setInterval(() => this.loadTasks(), 30000);
+                }
+
+                bindEvents() {
+                    // Task form submission
+                    document
+                        .getElementById("task-form")
+                        .addEventListener("submit", (e) => {
+                            e.preventDefault();
+                            this.createTask();
+                        });
+
+                    // Filter buttons
+                    document.querySelectorAll(".filter-btn").forEach((btn) => {
+                        btn.addEventListener("click", (e) => {
+                            this.setFilter(e.target.dataset.filter);
+                        });
+                    });
+
+                    // Admin controls
+                    document
+                        .getElementById("refresh-btn")
+                        .addEventListener("click", () => {
+                            this.loadInitialData();
+                        });
+
+                    document
+                        .getElementById("reprioritize-btn")
+                        .addEventListener("click", () => {
+                            this.triggerReprioritization();
+                        });
+
+                    document
+                        .getElementById("toggle-scheduler-btn")
+                        .addEventListener("click", () => {
+                            this.toggleScheduler();
+                        });
+                }
+
+                async loadInitialData() {
+                    await Promise.all([this.loadTasks(), this.loadStats()]);
+                }
+
+                async loadTasks() {
+                    try {
+                        const response = await fetch("/api/tasks");
+                        if (!response.ok)
+                            throw new Error("Failed to load tasks");
+
+                        this.tasks = await response.json();
+                        this.renderTasks();
+                    } catch (error) {
+                        this.showError(
+                            "Failed to load tasks: " + error.message,
+                        );
+                    }
+                }
+
+                async loadStats() {
+                    try {
+                        const response = await fetch("/api/admin/statistics");
+                        if (!response.ok)
+                            throw new Error("Failed to load statistics");
+
+                        this.stats = await response.json();
+                        this.renderStats();
+                    } catch (error) {
+                        console.error("Failed to load stats:", error);
+                    }
+                }
+
+                renderStats() {
+                    document.getElementById("total-tasks").textContent =
+                        this.stats.totalTasks || 0;
+                    document.getElementById("completed-tasks").textContent =
+                        this.stats.completedTasks || 0;
+                    document.getElementById("pending-tasks").textContent =
+                        this.stats.incompleteTasks || 0;
+                    document.getElementById("overdue-tasks").textContent =
+                        this.stats.overdueTasks || 0;
+                }
+
+                renderTasks() {
+                    const taskList = document.getElementById("task-list");
+                    const filteredTasks = this.getFilteredTasks();
+
+                    if (filteredTasks.length === 0) {
+                        taskList.innerHTML =
+                            '<div class="loading">No tasks found</div>';
+                        return;
+                    }
+
+                    taskList.innerHTML = filteredTasks
+                        .map((task) => this.renderTask(task))
+                        .join("");
+                }
+
+                renderTask(task) {
+                    const dueDate = task.dueAt ? new Date(task.dueAt) : null;
+                    const isOverdue =
+                        dueDate && dueDate < new Date() && !task.completed;
+                    const dueDateStr = dueDate
+                        ? dueDate.toLocaleDateString() +
+                          " " +
+                          dueDate.toLocaleTimeString()
+                        : "No due date";
+
+                    return `
+                    <div class="task-item ${task.completed ? "completed" : ""} ${isOverdue ? "overdue" : ""}" data-task-id="${task.id}">
+                        <div class="task-header">
+                            <div class="task-title ${task.completed ? "completed" : ""}">${this.escapeHtml(task.title)}</div>
+                            <span class="priority-badge priority-${task.priority}">Priority ${task.priority}</span>
+                        </div>
+                        <div class="task-meta">
+                            <span>📅 Due: ${dueDateStr}</span>
+                            <span>🏷️ ${this.getPriorityText(task.priority)}</span>
+                            ${isOverdue ? '<span style="color: #f56565;">⚠️ OVERDUE</span>' : ""}
+                        </div>
+                        ${task.description ? `<div class="task-description">${this.escapeHtml(task.description)}</div>` : ""}
+                        <div class="task-actions">
+                            <button class="btn btn-sm ${task.completed ? "btn-primary" : "btn-success"}" onclick="app.toggleTask(${task.id}, ${!task.completed})">
+                                ${task.completed ? "↩️ Reopen" : "✅ Complete"}
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="app.deleteTask(${task.id})">🗑️ Delete</button>
+                        </div>
+                    </div>
+                `;
+                }
+
+                getFilteredTasks() {
+                    return this.tasks
+                        .filter((task) => {
+                            switch (this.currentFilter) {
+                                case "pending":
+                                    return !task.completed;
+                                case "completed":
+                                    return task.completed;
+                                case "overdue":
+                                    return (
+                                        !task.completed &&
+                                        task.dueAt &&
+                                        new Date(task.dueAt) < new Date()
+                                    );
+                                case "high":
+                                    return (
+                                        task.priority === 1 && !task.completed
+                                    );
+                                default:
+                                    return true;
+                            }
+                        })
+                        .sort((a, b) => {
+                            // Sort by priority, then by due date
+                            if (a.completed !== b.completed) {
+                                return a.completed ? 1 : -1;
+                            }
+                            if (a.priority !== b.priority) {
+                                return a.priority - b.priority;
+                            }
+                            if (a.dueAt && b.dueAt) {
+                                return new Date(a.dueAt) - new Date(b.dueAt);
+                            }
+                            return 0;
+                        });
+                }
+
+                setFilter(filter) {
+                    this.currentFilter = filter;
+
+                    // Update filter buttons
+                    document.querySelectorAll(".filter-btn").forEach((btn) => {
+                        btn.classList.toggle(
+                            "active",
+                            btn.dataset.filter === filter,
+                        );
+                    });
+
+                    this.renderTasks();
+                }
+
+                async createTask() {
+                    const formData = {
+                        title: document.getElementById("title").value.trim(),
+                        description: document
+                            .getElementById("description")
+                            .value.trim(),
+                        dueAt: document.getElementById("dueAt").value || null,
+                        priority: parseInt(
+                            document.getElementById("priority").value,
+                        ),
+                    };
+
+                    if (!formData.title) {
+                        this.showError("Task title is required");
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch("/api/tasks", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(formData),
+                        });
+
+                        if (!response.ok) {
+                            const error = await response.json();
+                            throw new Error(
+                                error.message || "Failed to create task",
+                            );
+                        }
+
+                        this.showSuccess("Task created successfully!");
+                        document.getElementById("task-form").reset();
+                        document.getElementById("priority").value = "3";
+                        await this.loadInitialData();
+                    } catch (error) {
+                        this.showError(
+                            "Failed to create task: " + error.message,
+                        );
+                    }
+                }
+
+                async toggleTask(taskId, completed) {
+                    try {
+                        const endpoint = completed ? "complete" : "incomplete";
+                        const response = await fetch(
+                            `/api/tasks/${taskId}/${endpoint}`,
+                            {
+                                method: "PATCH",
+                            },
+                        );
+
+                        if (!response.ok)
+                            throw new Error("Failed to update task");
+
+                        await this.loadInitialData();
+                    } catch (error) {
+                        this.showError(
+                            "Failed to update task: " + error.message,
+                        );
+                    }
+                }
+
+                async deleteTask(taskId) {
+                    if (
+                        !confirm("Are you sure you want to delete this task?")
+                    ) {
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(`/api/tasks/${taskId}`, {
+                            method: "DELETE",
+                        });
+
+                        if (!response.ok)
+                            throw new Error("Failed to delete task");
+
+                        this.showSuccess("Task deleted successfully!");
+                        await this.loadInitialData();
+                    } catch (error) {
+                        this.showError(
+                            "Failed to delete task: " + error.message,
+                        );
+                    }
+                }
+
+                async triggerReprioritization() {
+                    try {
+                        const response = await fetch(
+                            "/api/admin/reprioritize",
+                            {
+                                method: "POST",
+                            },
+                        );
+
+                        if (!response.ok)
+                            throw new Error(
+                                "Failed to trigger reprioritization",
+                            );
+
+                        this.showSuccess(
+                            "Task reprioritization triggered successfully!",
+                        );
+                        setTimeout(() => this.loadInitialData(), 1000);
+                    } catch (error) {
+                        this.showError(
+                            "Failed to trigger reprioritization: " +
+                                error.message,
+                        );
+                    }
+                }
+
+                async toggleScheduler() {
+                    try {
+                        const newState = !this.schedulerEnabled;
+                        const response = await fetch(
+                            `/api/admin/reprioritization/${newState}`,
+                            {
+                                method: "PATCH",
+                            },
+                        );
+
+                        if (!response.ok)
+                            throw new Error("Failed to toggle scheduler");
+
+                        this.schedulerEnabled = newState;
+                        this.showSuccess(
+                            `Auto-scheduler ${newState ? "enabled" : "disabled"} successfully!`,
+                        );
+                    } catch (error) {
+                        this.showError(
+                            "Failed to toggle scheduler: " + error.message,
+                        );
+                    }
+                }
+
+                getPriorityText(priority) {
+                    const priorities = {
+                        1: "High",
+                        2: "Medium-High",
+                        3: "Medium",
+                        4: "Medium-Low",
+                        5: "Low",
+                    };
+                    return priorities[priority] || "Unknown";
+                }
+
+                escapeHtml(text) {
+                    const div = document.createElement("div");
+                    div.textContent = text;
+                    return div.innerHTML;
+                }
+
+                showError(message) {
+                    const errorDiv = document.getElementById("error-message");
+                    errorDiv.textContent = message;
+                    errorDiv.style.display = "block";
+                    setTimeout(() => {
+                        errorDiv.style.display = "none";
+                    }, 5000);
+                }
+
+                showSuccess(message) {
+                    const successDiv =
+                        document.getElementById("success-message");
+                    successDiv.textContent = message;
+                    successDiv.style.display = "block";
+                    setTimeout(() => {
+                        successDiv.style.display = "none";
+                    }, 3000);
+                }
+            }
+
+            // Initialize the app when the page loads
+            let app;
+            document.addEventListener("DOMContentLoaded", () => {
+                app = new TaskSchedulerApp();
+            });
+        </script>
+    </body>
+</html>
